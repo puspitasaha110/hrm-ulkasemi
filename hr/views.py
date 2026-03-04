@@ -29,6 +29,36 @@ def resource_list(request):
 
 @csrf_exempt
 def resource_create(request):
+    """
+    Create a new Resource object.
+
+    This API endpoint accepts a POST request with JSON data and creates
+    a new Resource entry in the database.
+    Endpoint:'resources/create/',
+
+    Expected JSON Payload:
+       {
+        "name": "John Doe",
+        "department": 1,
+        "role": 1,
+        "designation": 1
+        }
+
+    Request Method:
+        POST
+
+    Returns:
+        201 - If resource is created successfully
+              {
+                  "message": "Resource created successfully",
+                  "id": <created_resource_id>
+              }
+
+        400 - If request method is not POST
+              {
+                  "error": "Invalid request method"
+              }
+    """
     if request.method == 'POST':
         body = json.loads(request.body)
 
@@ -78,6 +108,27 @@ def resource_delete(request, pk):
 # Department APIs
 # -----------------------------
 def department_list(request):
+     
+    """
+    Retrieve list of all Departments.
+
+    This API endpoint returns all department records
+    in the database.
+    Endpoint:departments/
+    Request Method:
+        GET
+
+    Returns:
+        200 - Success
+              {
+                  "departments": [
+                      {
+                          "id": <department_id>,
+                          "department": <department_name>
+                      }
+                  ]
+              }
+    """
     depts = departments.objects.all()
     data = [{'id': d.id, 'department': d.department} for d in depts]
     return JsonResponse({'departments': data}, status=200)
@@ -85,6 +136,30 @@ def department_list(request):
 
 @csrf_exempt
 def department_create(request):
+    """
+    Create a new Department.
+
+    This API endpoint accepts a POST request with JSON data
+    and creates a new department record in the database.
+    Endpoint:departments/create/
+    Expected JSON Payload:
+        {
+            "department": "Department Name"
+        }
+
+    Request Method:
+        POST
+
+    Returns:
+        201 - Department created successfully
+              {
+                  "id": <department_id>,
+                  "message": "Department created"
+              }
+
+        400 - Invalid request method or missing data
+    """
+    
     if request.method == 'POST':
         body = json.loads(request.body)
         dept = departments.objects.create(department=body.get('department'))
@@ -97,6 +172,28 @@ def department_create(request):
 # Role APIs
 # -----------------------------
 def role_list(request):
+    """
+    Retrieve list of all User Roles.
+
+    This API endpoint returns all user_roles records
+    in the database.
+
+    Endpoint:roles/
+
+    Request Method:
+        GET
+
+    Returns:
+        200 - Success
+              {
+                  "roles": [
+                      {
+                          "id": <role_id>,
+                          "role": <role_name>
+                      }
+                  ]
+              }
+    """
     roles = user_roles.objects.all()
     data = [{'id': r.id, 'role': r.role} for r in roles]
     return JsonResponse({'roles': data}, status=200)
@@ -104,6 +201,29 @@ def role_list(request):
 
 @csrf_exempt
 def role_create(request):
+    """
+    Create a new User Role.
+
+    This API endpoint accepts a POST request with JSON data
+    and creates a new role record in the database.
+    Endpoint:roles/create/
+    Expected JSON Payload:
+        {
+            "role": "Role Name"
+        }
+
+    Request Method:
+        POST
+
+    Returns:
+        201 - Role created successfully
+              {
+                  "id": <role_id>,
+                  "message": "Role created"
+              }
+
+        400 - Invalid request method or missing data
+    """
     if request.method == 'POST':
         body = json.loads(request.body)
         role = user_roles.objects.create(role=body.get('role'))
@@ -116,12 +236,66 @@ def role_create(request):
 # Designation APIs
 # -----------------------------
 def designation_list(request):
+    """
+    Retrieve list of all Designations.
+
+    This API endpoint returns all designations along with their associated departments.
+    Endpoint:designations/
+    Request Method:
+        GET
+
+    Returns:
+        200 - Success
+              {
+                  "designations": [
+                      {
+                          "id": <designation_id>,
+                          "designation": <designation_name>
+                      }
+                  ]
+              }
+    """
     des = designation.objects.all()
     data = [{'id': d.id, 'designation': d.designation} for d in des]
     return JsonResponse({'designations': data}, status=200)
 
 @csrf_exempt
 def designation_create(request):
+    """
+    Create a new Designation.
+
+    This API endpoint accepts a POST request with JSON data and creates
+    a new designation associated with a department.
+    Endpoint:designations/create/
+    
+    Expected JSON Payload:
+        {
+            "designation": "Designation Name",
+            "department": <department_id>
+        }
+    JSON:
+    {
+    "designation": "Senior Developer",
+    "department": 1
+    }
+
+
+    Request Method:
+        POST
+
+    Returns:
+        201 - Designation created successfully
+              {
+                  "message": "Designation created successfully",
+                  "id": <designation_id>,
+                  "designation": <designation_name>,
+                  "department": <department_name>
+              }
+
+        404 - If department not found
+        400 - Validation error or exception
+        405 - Invalid request method
+    """
     if request.method == "POST":
         try:
             body = json.loads(request.body)
@@ -151,6 +325,46 @@ def designation_create(request):
 
 @csrf_exempt
 def meeting_room_create(request):
+    """
+    Create a new Meeting Room.
+
+    This API endpoint accepts a POST request with JSON data
+    and creates a meeting room record.
+
+    Endpoint:meeting-rooms/create/
+
+    Expected JSON Payload:
+        {
+            "room_name": "Room Name",
+            "room_type": "Room Type",
+            "location": "Room Location",
+            "meeting_link": "Optional meeting link"
+        }
+    JSON:
+    {
+    "room_name": "Conference Room A",
+    "room_type": "Offline",
+    "location": "2nd Floor, Building 1",
+    "meeting_link": ""
+    }
+
+    Request Method:
+        POST
+
+    Returns:
+        201 - Meeting room created successfully
+              {
+                  "message": "Meeting room created successfully",
+                  "id": <room_id>,
+                  "room_name": <room_name>,
+                  "room_type": <room_type>,
+                  "location": <location>,
+                  "meeting_link": <meeting_link>
+              }
+
+        400 - Validation error or exception
+        405 - Invalid request method
+    """
     if request.method == "POST":
         try:
             body = json.loads(request.body)
@@ -179,6 +393,50 @@ def meeting_room_create(request):
 
 @csrf_exempt
 def meeting_create(request):
+    """
+    Create a new Meeting.
+
+    This API endpoint accepts a POST request with JSON data,
+    creates a new meeting_minutes record, and assigns participants.
+
+    Endpoint:meetings/create/
+    Expected JSON Payload:
+        {
+            "meeting_name": "Meeting Name",
+            "meeting_date": "YYYY-MM-DD",
+            "start_time": "HH:MM",
+            "end_time": "HH:MM",
+            "medium": "In-person/Online",
+            "meeting_room": <room_id>,  # optional
+            "participants": [<resource_id>, ...]  # optional
+        }
+    JSON:
+    {
+    "meeting_name": "Project Kickoff3",
+    "meeting_date": "2026-02-22",
+    "start_time": "10:00:00",
+    "end_time": "11:30:00",
+    "medium": "Online",
+    "meeting_room": 1,
+    "participants": [1]
+    }
+    Request Method:
+        POST
+
+    Returns:
+        201 - Meeting created successfully
+              {
+                  "message": "Meeting created successfully",
+                  "id": <meeting_id>,
+                  "meeting_name": <meeting_name>,
+                  "meeting_room": <room_name or None>,
+                  "participants": [<resource_id>, ...]
+              }
+
+        404 - If meeting room not found
+        400 - Validation error or exception
+        405 - Invalid request method
+    """
     if request.method == "POST":
         try:
             body = json.loads(request.body)
@@ -222,6 +480,44 @@ def meeting_create(request):
 
 @csrf_exempt
 def meeting_edit(request, id):
+    """
+    Update an existing Meeting.
+
+    This API endpoint accepts a PUT request with JSON data,
+    updates a meeting_minutes record by ID, including participants and meeting room.
+    
+    Endpoint:meeting/edit/<int:id>/
+
+    URL Parameter:
+        id : integer (Meeting ID)
+
+    Optional Fields:
+        meeting_name  : string
+        meeting_date  : YYYY-MM-DD
+        start_time    : HH:MM
+        end_time      : HH:MM
+        medium        : string
+        meeting_room  : integer (room_id) or null
+        participants  : list of resource IDs
+    JSON:
+
+    Request Method:
+        PUT
+
+    Returns:
+        200 - Meeting updated successfully
+              {
+                  "message": "Meeting updated successfully",
+                  "id": <meeting_id>,
+                  "meeting_name": <meeting_name>,
+                  "meeting_room": <room_name or None>,
+                  "participants": [<resource_id>, ...]
+              }
+
+        404 - Meeting or meeting room not found
+        400 - Validation error or exception
+        405 - Invalid request method
+    """
     if request.method == "PUT":
         try:
             body = json.loads(request.body)
@@ -284,6 +580,37 @@ def meeting_edit(request, id):
 
 @csrf_exempt
 def status_create(request):
+    """
+    Create a new Status.
+
+    This API endpoint accepts a POST request with JSON data and creates
+    a new status record in the database.
+    Endpoint:status/create/
+    Required Fields:
+        status_name : string
+        status_type : string (e.g., "Pending", "Completed", etc.)
+
+    Request Method:
+        POST
+    JSON:
+    {
+        "status_name": "Scheduled",
+        "status_type": "Course"
+    }
+        
+
+    Returns:
+        201 - Status created successfully
+              {
+                  "message": "Status created successfully",
+                  "id": <status_id>,
+                  "status_name": <status_name>,
+                  "status_type": <status_type>
+              }
+
+        400 - Validation error or exception
+        405 - Invalid request method
+    """
     if request.method == "POST":
         try:
             body = json.loads(request.body)
@@ -324,6 +651,27 @@ def status_create(request):
     return JsonResponse({"error": "Invalid request method"}, status=405)
 
 def status_list(request):
+    """
+    Retrieve list of all Status records.
+
+    This API endpoint returns all statuses in the database.
+    Endpoint:status/list/
+    Request Method:
+        GET
+
+    Returns:
+        200 - Success
+              [
+                  {
+                      "id": <status_id>,
+                      "status_name": <status_name>,
+                      "status_type": <status_type>
+                  },
+                  ...
+              ]
+
+        405 - Invalid request method or exception
+    """
     if request.method == "GET":
         try: 
             statuses = status.objects.all()
@@ -344,6 +692,53 @@ def status_list(request):
 
 @csrf_exempt
 def phase_create(request):
+    """
+    Create a new Phase.
+
+    This API endpoint accepts a POST request with JSON data
+    and creates a new phase record.
+    Endpoint:phases/create/
+    Date Format:
+        start_date and end_date must be in MM/DD/YYYY format.
+
+    Required Fields:
+        phase_name : string
+        start_date : string (MM/DD/YYYY)
+        end_date   : string (MM/DD/YYYY)
+        status     : integer (Status ID)
+   
+    Optional Fields:
+        progress   : integer (default = 0)
+
+    Validation:
+        - End date cannot be earlier than start date.
+        - Status ID must exist.
+    JSON:
+    {
+    "phase_name": "Development",
+    "start_date": "05/18/2026",
+    "end_date": "07/10/2026",
+    "status": 1,
+    "progress": 0
+    }
+
+    Request Method:
+        POST
+
+    Returns:
+        201 - Phase created successfully
+              {
+                  "message": "Phase created successfully",
+                  "id": <phase_id>,
+                  "phase_name": <phase_name>,
+                  "status": <status_name>,
+                  "progress": <progress>
+              }
+
+        404 - If status not found
+        400 - Validation error or exception
+        405 - Invalid request method
+    """
     if request.method == "POST":
         try:
             body = json.loads(request.body)
@@ -384,6 +779,50 @@ def phase_create(request):
 
 @csrf_exempt
 def phase_edit(request, id):
+    """
+    Update an existing Phase.
+
+    This API endpoint updates a phase record by its ID.
+    Accepts JSON input and supports partial updates.
+    Endpoint:phase/edit/<int:id>/
+    URL Parameter:
+        id : integer (Phase ID)
+
+    Optional Fields:
+        phase_name : string
+        start_date : string (MM/DD/YYYY)
+        end_date   : string (MM/DD/YYYY)
+        status     : integer (Status ID)
+        progress   : integer
+
+    Validation:
+        - End date cannot be earlier than start date.
+        - Status ID must exist.
+
+    Request Method:
+        PUT
+    JSON:
+    {
+        "phase_name": "Planning Phase Updated",
+        "start_date": "02/20/2026",
+        "end_date": "03/10/2026",
+        "status": 2,
+        "progress": 40
+    }
+    Returns:
+        200 - Phase updated successfully
+              {
+                  "message": "Phase updated successfully",
+                  "id": <phase_id>,
+                  "phase_name": <phase_name>,
+                  "status": <status_name>,
+                  "progress": <progress>
+              }
+
+        404 - If phase or status not found
+        400 - Validation error or exception
+        405 - Invalid request method
+    """
     if request.method == "PUT":
         try:
             body = json.loads(request.body)
@@ -443,6 +882,35 @@ def phase_edit(request, id):
     return JsonResponse({"error": "Invalid request method"}, status=405)
 
 def phase_list(request):
+    """
+    Retrieve list of all Phases.
+
+    This API endpoint returns all phase records,
+    including related status and milestone count.
+    Endpoint:phase/list/
+    Optimization:
+        - Uses select_related('status')
+        - Uses prefetch_related('milestones')
+
+    Request Method:
+        GET
+
+    Returns:
+        200 - Success
+              {
+                  "phases": [
+                      {
+                          "id": <phase_id>,
+                          "phase_name": <phase_name>,
+                          "start_date": <YYYY-MM-DD>,
+                          "end_date": <YYYY-MM-DD>,
+                          "status": <status_name>,
+                          "progress": <progress>,
+                          "milestone_count": <integer>
+                      }
+                  ]
+              }
+    """
     phases = phase.objects.select_related('status').prefetch_related('milestones').all()
 
     data = []
@@ -464,6 +932,54 @@ def phase_list(request):
 
 @csrf_exempt
 def milestone_create(request):
+    """
+    Create a new Milestone.
+
+    This API endpoint accepts a POST request with JSON data
+    and creates a new milestone associated with a Phase and Status.
+    
+    Endpoint:milestone/create/
+    Date Format:
+        milestone_date must be in YYYY-MM-DD format.
+
+    Required Fields:
+        milestone_name : string
+        milestone_date : string (YYYY-MM-DD)
+        status         : integer (Status ID)
+        phase          : integer (Phase ID)
+
+    Optional Fields:
+        description    : string
+
+    Validation:
+        - Status ID must exist.
+        - Phase ID must exist.
+
+    Request Method:
+        POST
+    JSON:
+    {
+    "milestone_name": "Architecture Blueprint",
+    "milestone_date": "2026-03-02",
+    "status": 1,
+    "phase": 1,
+    "description": "Finalize all functional requirements"
+    }
+
+    Returns:
+        201 - Milestone created successfully
+              {
+                  "message": "Milestone created successfully",
+                  "id": <milestone_id>,
+                  "milestone_name": <milestone_name>,
+                  "status": <status_name>,
+                  "phase": <phase_name>
+              }
+
+        404 - If status or phase not found
+        400 - Validation error or exception
+        405 - Invalid request method
+    """
     if request.method == "POST":
         try:
             body = json.loads(request.body)
@@ -508,6 +1024,51 @@ def milestone_create(request):
 
 @csrf_exempt
 def milestone_edit(request, id):
+    """
+    Update an existing Milestone.
+
+    This API endpoint updates a milestone record by its ID.
+    Accepts JSON input and supports partial updates.
+
+    Endpoint:milestone/edit/<int:id>/
+    URL Parameter:
+        id : integer (Milestone ID)
+
+    Optional Fields:
+        milestone_name : string
+        milestone_date : string (YYYY-MM-DD)
+        status         : integer (Status ID)
+        phase          : integer (Phase ID)
+        description    : string
+
+    Validation:
+        - Status ID must exist (if provided).
+        - Phase ID must exist (if provided).
+
+    Request Method:
+        PUT
+    JSON:
+    {
+        "milestone_name": "Updated UI Design",
+        "milestone_date": "2026-03-10",
+        "status": 2,
+        "phase": 1,
+        "description": "Updated milestone description"
+    }
+    Returns:
+        200 - Milestone updated successfully
+              {
+                  "message": "Milestone updated successfully",
+                  "id": <milestone_id>,
+                  "milestone_name": <milestone_name>,
+                  "status": <status_name>,
+                  "phase": <phase_name>
+              }
+
+        404 - If milestone, status, or phase not found
+        400 - Validation error or exception
+        405 - Invalid request method
+    """
     if request.method == "PUT":
         try:
             body = json.loads(request.body)
@@ -562,6 +1123,35 @@ def milestone_edit(request, id):
 # List Milestones
 # -------------------------
 def milestone_list(request):
+    """
+    Retrieve list of all Milestones.
+
+    This API endpoint returns all milestone records
+    along with their related Status and Phase.
+
+    Endpoint:milestone/list/
+
+    Optimization:
+        - Uses select_related('status', 'phase')
+
+    Request Method:
+        GET
+
+    Returns:
+        200 - Success
+              {
+                  "milestones": [
+                      {
+                          "id": <milestone_id>,
+                          "milestone_name": <milestone_name>,
+                          "milestone_date": <YYYY-MM-DD>,
+                          "status": <status_name>,
+                          "phase": <phase_name>,
+                          "description": <description>
+                      }
+                  ]
+              }
+    """
     milestones = Milestone.objects.select_related('status', 'phase').all()
 
     data = []
@@ -579,6 +1169,39 @@ def milestone_list(request):
 
 @csrf_exempt
 def add_tracker_type(request):
+    """
+    Create a new Tracker Type.
+
+    This API endpoint creates a new TrackerType record.
+    Endpoint:tracker-type/create/
+    Required Fields (JSON):
+        name : string
+
+    Request Method:
+        POST
+    JSON:
+    {
+        "tracker_type": 1,
+        "title": "Api Change2",
+        "description": " API rate limiting might bottleneck sync2.",
+        "resolution_plan": "Fix authentication logic2",
+        "status": 1,
+        "severity": 1,
+        "created_on": "2026-02-19",
+        "due_date": "2026-02-25",
+        "owner": 1
+    }
+    Returns:
+        201 - TrackerType created successfully
+              {
+                  "id": <tracker_type_id>,
+                  "name": <tracker_type_name>,
+                  "message": "TrackerType created successfully"
+              }
+
+        400 - Missing name or invalid JSON
+        405 - Only POST method allowed
+    """
     if request.method == "POST":
         try:
             data = json.loads(request.body)
@@ -603,6 +1226,37 @@ def add_tracker_type(request):
 
 @csrf_exempt
 def add_severity(request):
+    """
+    Create a new Severity.
+
+    This API endpoint creates a severity level
+    used in the Tracker module.
+
+    Required Fields (JSON):
+        name  : string
+        level : integer
+    
+    Endpoint:severity/create/
+    Request Method:
+        POST
+    JSON:
+    {
+        "name": "Low",
+        "level": 1
+    }
+
+    Returns:
+        201 - Severity created successfully
+              {
+                  "id": <severity_id>,
+                  "name": <severity_name>,
+                  "level": <severity_level>,
+                  "message": "Severity created successfully"
+              }
+
+        400 - Missing fields or invalid JSON
+        405 - Only POST method allowed
+    """
     if request.method == "POST":
         try:
             data = json.loads(request.body)
@@ -627,6 +1281,28 @@ def add_severity(request):
     return JsonResponse({"error": "Only POST method allowed"}, status=405)
 
 def list_severities(request):
+    """
+    Retrieve list of all Severities.
+
+    This API endpoint returns all severity records.
+    Endpoint:severity/list/
+    Request Method:
+        GET
+
+    Returns:
+        200 - Success
+              {
+                  "severities": [
+                      {
+                          "id": <severity_id>,
+                          "name": <severity_name>,
+                          "level": <severity_level>
+                      }
+                  ]
+              }
+
+        405 - Only GET method allowed
+    """
     if request.method == "GET":
         severities = Severity.objects.all().values("id", "name", "level")
         # Convert QuerySet to a list
@@ -637,6 +1313,51 @@ def list_severities(request):
 
 @csrf_exempt
 def add_tracker(request):
+    """
+    Create a new Tracker.
+
+    This API endpoint creates a tracker entry
+    such as Issue, Risk, Bug, or Task.
+
+    Endpoint:tracker/create/
+
+    Required Fields (JSON):
+        title       : string
+        created_on  : date (YYYY-MM-DD)
+
+    Optional Fields:
+        tracker_type    : integer (TrackerType ID)
+        description     : string
+        resolution_plan : string
+        status          : integer (Status ID)
+        severity        : integer (Severity ID)
+        due_date        : date (YYYY-MM-DD)
+        owner           : integer (Resource ID)
+
+    Request Method:
+        POST
+    JSON:
+    {
+        "tracker_type": 1,
+        "title": "Api Change2",
+        "description": " API rate limiting might bottleneck sync2.",
+        "resolution_plan": "Fix authentication logic2",
+        "status": 1,
+        "severity": 1,
+        "created_on": "2026-02-19",
+        "due_date": "2026-02-25",
+        "owner": 1
+    }
+    Returns:
+        201 - Tracker created successfully
+              {
+                  "id": <tracker_id>,
+                  "message": "Tracker created successfully"
+              }
+
+        400 - Missing required fields or invalid JSON
+        405 - Only POST method allowed
+    """
     if request.method == "POST":
         try:
             data = json.loads(request.body)
@@ -679,6 +1400,52 @@ def add_tracker(request):
 
 @csrf_exempt
 def edit_tracker(request, id):
+    """
+    Update an existing Tracker.
+
+    This API endpoint updates a tracker by its ID.
+    Supports partial updates.
+    Endpoint:tracker/edit/<int:id>/
+    URL Parameter:
+        id : integer (Tracker ID)
+
+    Optional Fields (JSON):
+        title
+        description
+        resolution_plan
+        created_on
+        due_date
+        tracker_type (TrackerType ID)
+        status (Status ID)
+        severity (Severity ID)
+        owner (Resource ID)
+
+    Request Method:
+        PUT
+    JSON:
+    {
+        "title": "Updated Login Bug",
+        "description": "Login issue after deployment",
+        "resolution_plan": "Fix authentication middleware",
+        "tracker_type": 1,
+        "status": 2,
+        "severity": 2,
+        "owner": 1,
+        "created_on": "2026-02-24",
+        "due_date": "2026-02-28"
+    }
+    Returns:
+        200 - Tracker updated successfully
+              {
+                  "message": "Tracker updated successfully",
+                  "id": <tracker_id>,
+                  "title": <tracker_title>
+              }
+
+        404 - Tracker not found
+        400 - Invalid JSON or other error
+        405 - Only PUT method allowed
+    """
     if request.method == "PUT":
         try:
             data = json.loads(request.body)
@@ -742,6 +1509,40 @@ def edit_tracker(request, id):
     return JsonResponse({"error": "Only PUT method allowed"}, status=405)
 
 def tracker_list(request):
+    """
+    Retrieve list of all Trackers.
+
+    This API endpoint returns all tracker records
+    along with related TrackerType, Status,
+    Severity, and Owner details.
+    Endpoint:tracker/list/
+
+    Optimization:
+        Uses select_related for foreign key performance.
+
+    Request Method:
+        GET
+
+    Returns:
+        200 - Success
+              [
+                  {
+                      "id": <tracker_id>,
+                      "tracker_type": <tracker_type_name>,
+                      "title": <title>,
+                      "description": <description>,
+                      "resolution_plan": <resolution_plan>,
+                      "status": <status_name>,
+                      "severity": <severity_name>,
+                      "created_on": <date>,
+                      "due_date": <date>,
+                      "owner": <owner_name>,
+                      "created_at": <datetime>
+                  }
+              ]
+
+        405 - Only GET method allowed
+    """
     if request.method == "GET":
         trackers = Tracker.objects.all().select_related(
             "tracker_type", "status", "severity", "owner"
@@ -769,6 +1570,55 @@ def tracker_list(request):
 
 @csrf_exempt
 def add_task(request):
+    """
+    Create multiple Tasks.
+
+    This API endpoint allows bulk task creation.
+    The request body must contain an array (list) of task objects.
+    Endpoint:task/create/
+    Request Method:
+        POST
+
+    Request Body (JSON - Array of Objects):
+        [
+            {
+                "task_name": string (required),
+                "description": string,
+                "phase": integer (Phase ID),
+                "milestone": integer (Milestone ID),
+                "status": integer (Status ID),
+                "priority": integer (Severity ID),
+                "due_date": date (YYYY-MM-DD),
+                "assigned_to": [integer, integer] (Resource IDs - optional)
+            }
+        ]
+    JSON:
+    [
+    {
+        "task_name": "Design ui dashboard",
+        "description": "First task description",
+        "phase": 1,
+        "milestone": 2,
+        "status": 1,
+        "priority": 2,
+        "due_date": "2026-03-10",
+        "assigned_to": [1, 3]
+    }]
+    Notes:
+        - task_name is required for each object.
+        - assigned_to is a ManyToMany field.
+        - Related objects are assigned if IDs exist (otherwise None).
+
+    Returns:
+        201 - Tasks created successfully
+              {
+                  "message": "Tasks created successfully",
+                  "task_ids": [1, 2, 3]
+              }
+
+        400 - Validation error or invalid payload
+        405 - Invalid method
+    """
     if request.method == "POST":
         try:
             data = json.loads(request.body)
@@ -821,6 +1671,61 @@ def add_task(request):
 
 @csrf_exempt
 def edit_task(request):
+    """
+    Update multiple Tasks.
+
+    This API endpoint allows bulk updating of tasks.
+    The request body must contain an array (list) of task objects.
+    Endpoint:tasks/edit/
+    Request Method:
+        PUT
+
+    Request Body (JSON - Array of Objects):
+        [
+            {
+                "id": integer (required),
+                "task_name": string (optional),
+                "description": string (optional),
+                "phase": integer (Phase ID - optional),
+                "milestone": integer (Milestone ID - optional),
+                "status": integer (Status ID - optional),
+                "priority": integer (Severity ID - optional),
+                "due_date": date (YYYY-MM-DD - optional),
+                "assigned_to": [integer, integer] (Resource IDs - optional)
+            }
+        ]
+    JSON:
+    [
+    {
+        "id": 1,
+        "task_name": "Implement API Endpoint34",
+        "description": "Create and test the API endpoint for user authentication45.",
+        "phase":1,
+        "milestone": 1,
+        "status": 1,
+        "priority": 1,
+        "due_date": "2026-02-24",
+        "assigned_to": [
+           1
+        ],
+        "created_at": "2026-02-20T06:40:22.916Z"
+    }]
+    Notes:
+        - id is required for each task object.
+        - Supports partial updates.
+        - assigned_to replaces existing ManyToMany relations if provided.
+
+    Returns:
+        200 - Tasks updated successfully
+              {
+                  "message": "Tasks updated successfully",
+                  "task_ids": [1, 2]
+              }
+
+        400 - Validation error
+        404 - Task not found
+        405 - Only PUT method allowed
+    """
     if request.method == "PUT":
         try:
             data = json.loads(request.body)
@@ -885,6 +1790,45 @@ def edit_task(request):
 
 @csrf_exempt
 def last_7_days_tasks(request):
+    """
+    Retrieve Tasks Due in the Last 7 Days.
+
+    This API returns tasks whose due_date falls
+    within the last 7 days (including today).
+    Endpoint:task/last-7-days/
+    Request Method:
+        GET
+
+    Filtering Logic:
+        due_date between (today - 7 days) and today.
+
+    Optimization:
+        Uses select_related for foreign keys.
+
+    Returns:
+        200 - Success
+              {
+                  "count": <number_of_tasks>,
+                  "data": [
+                      {
+                          "id": integer,
+                          "task_name": string,
+                          "description": string,
+                          "phase": integer,
+                          "milestone": integer,
+                          "status": integer,
+                          "priority": integer,
+                          "due_date": date,
+                          "assigned_to": [
+                              {"id": integer, "name": string}
+                          ]
+                      }
+                  ]
+              }
+
+        400 - Exception error
+        405 - Invalid method
+    """
     if request.method == "GET":
         try:
             today = timezone.now().date()
@@ -966,6 +1910,30 @@ def task_list(request):
 # Expense category create
 @csrf_exempt
 def create_expense_category(request):
+    """
+    Create a new Expense Category.
+
+    This API endpoint creates a new expense category
+    or returns an error if it already exists.
+    Endpoint:expense-category/create/
+    Request Method:
+        POST
+
+    Request Body (JSON):
+        {
+            "name": string (required)
+        }
+
+    Returns:
+        200 - Category created
+              {
+                  "message": "Category created",
+                  "id": <category_id>
+              }
+
+        400 - Category already exists or name missing
+        405 - Invalid request method
+    """
     if request.method == "POST":
         data = json.loads(request.body)
         name = data.get("name")
@@ -986,6 +1954,38 @@ def list_expense_category(request):
 
 @csrf_exempt
 def create_expense(request):
+    """
+    Create a new Expense record.
+    Endpoint:expense/create/
+    Request Method:
+        POST
+    
+    Request Body (JSON):
+        {
+            "item_name": string (required),
+            "cost": decimal (required),
+            "category": integer (ExpenseCategory ID, optional),
+            "incurred_by": integer (Resource ID, optional),
+            "reason": string (optional)
+        }
+    JSON:
+    {
+    "item_name": "Figma Enterprise",
+    "cost": 70,
+    "category": 2,
+    "incurred_by": 1,
+    "reason": "To pay figma bill"
+    }
+    Returns:
+        200 - Expense created
+              {
+                  "message": "Expense created",
+                  "id": <expense_id>
+              }
+
+        400 - Required fields missing
+        405 - Invalid request method
+    """
     if request.method == "POST":
         data = json.loads(request.body)
 
@@ -1012,6 +2012,31 @@ def create_expense(request):
         return JsonResponse({"message": "Expense created", "id": expense.id})
     
 def list_expense(request):
+    """
+    Retrieve all Expense records.
+
+    Includes related Category and Incurred By details.
+
+    Optimization:
+        Uses select_related for foreign keys.
+    Endpoint:expense/list/
+    Request Method:
+        GET
+
+    Returns:
+        200 - Success
+              [
+                  {
+                      "id": integer,
+                      "item_name": string,
+                      "cost": string,
+                      "category": string,
+                      "incurred_by": string,
+                      "reason": string,
+                      "created_at": datetime
+                  }
+              ]
+    """
     expenses = Expense.objects.select_related("category", "incurred_by").all()
 
     data = []
@@ -1030,6 +2055,36 @@ def list_expense(request):
         
 @csrf_exempt
 def create_product(request):
+    """
+    Create a new Product.
+    Endpoint:product/create/
+    Request Method:
+        POST
+   
+    Request Body (JSON):
+        {
+            "product_name": string (required),
+            "quantity": integer (required),
+            "status": integer (Status ID, optional),
+            "category": integer (ExpenseCategory ID, optional)
+        }
+    JSON:
+    {
+        "product_name": "Dektop",
+        "quantity": 15,
+        "status": 1,
+        "category": 2
+    }
+    Returns:
+        200 - Product created
+              {
+                  "message": "Product created",
+                  "id": <product_id>
+              }
+
+        400 - Required fields missing
+        405 - Invalid request method
+    """
     if request.method == "POST":
         data = json.loads(request.body)
 
@@ -1056,6 +2111,29 @@ def create_product(request):
         return JsonResponse({"message": "Product created", "id": product.id})
     
 def list_product(request):
+    """
+    Retrieve all Products.
+
+    Includes related Status and Category.
+    Endpoint:product/list/
+    Optimization:
+        Uses select_related for foreign keys.
+
+    Request Method:
+        GET
+
+    Returns:
+        200 - Success
+              [
+                  {
+                      "id": integer,
+                      "product_name": string,
+                      "quantity": integer,
+                      "status": string,
+                      "category": string
+                  }
+              ]
+    """
     products = Products.objects.select_related("status", "category").all()
 
     data = []
@@ -1073,6 +2151,28 @@ def list_product(request):
 
 @csrf_exempt
 def create_sub_section(request):
+    """
+    Create a new SubSection (Sub Topic).
+    Endpoint:sub-section/create/
+    Request Method:
+        POST
+
+    Request Body (JSON):
+        {
+            "subtopic_name": string (required)
+        }
+    JSON:{
+        "subtopic_name":"Live Coding Demonstration"
+    }
+    Returns:
+        200 - Subtopic created
+              {
+                  "message": "Subtopic created",
+                  "id": <subsection_id>
+              }
+
+        400 - Already exists or missing name
+    """
     if request.method == "POST":
         data = json.loads(request.body)
         name = data.get("subtopic_name")
@@ -1093,6 +2193,44 @@ def list_sub_topic(request):
 
 @csrf_exempt
 def create_course_session(request):
+    """
+    Create a new Course Session.
+    Endpoint:course-session/create/
+    Request Method:
+        POST
+
+    Request Body (JSON):
+        {
+            "label": string,
+            "title": string (required),
+            "target_date": date (YYYY-MM-DD),
+            "status": integer (Status ID),
+            "description": string,
+            "sub_section": integer (SubSection ID),
+            "trainee_attendance": [integer] (Resource IDs - optional)
+        }
+    JSON:
+    {
+    "label": "Session-1",
+    "title": "React Introduction",
+    "target_date": "2026-02-25",
+    "status": 1,
+    "description": "Basics of React",
+    "sub_section": 2,
+    "trainee_attendance": [1]
+    }
+    Notes:
+        - trainee_attendance is a ManyToMany field.
+
+    Returns:
+        200 - Session created
+              {
+                  "message": "Course session created",
+                  "id": <session_id>
+              }
+
+        400 - Title missing
+    """
     if request.method == "POST":
         data = json.loads(request.body)
 
@@ -1131,6 +2269,40 @@ def create_course_session(request):
 
 @csrf_exempt
 def edit_course_session(request, session_id):
+    """
+    Update an existing Course Session.
+    Endpoint:course-session/edit/<int:session_id>/
+    Request Method:
+        PUT
+
+    URL Parameter:
+        session_id : integer
+
+    Supports partial updates.
+
+    Updatable Fields:
+        label
+        title
+        target_date
+        status (Status ID)
+        description
+        sub_section (SubSection ID)
+        trainee_attendance (list of Resource IDs)
+    JSON:
+    {
+        "label": "Session 2",
+        "title": "Advanced Django",
+        "target_date": "2026-02-25",
+        "status": 2,
+        "description": "Updated description",
+        "sub_section": 2,
+        "trainee_attendance": [1]
+    }
+    Returns:
+        200 - Session updated successfully
+        404 - Session not found
+        400 - Exception error
+    """
     if request.method == "PUT":
         try:
             data = json.loads(request.body)
@@ -1186,6 +2358,33 @@ def edit_course_session(request, session_id):
         
 
 def list_course_session(request):
+    """
+    Retrieve all Course Sessions.
+
+    Includes related Status, SubSection,
+    and trainee attendance list.
+    Endpoint:course-session/list/
+    Optimization:
+        Uses select_related and prefetch_related.
+
+    Request Method:
+        GET
+
+    Returns:
+        200 - Success
+              [
+                  {
+                      "id": integer,
+                      "label": string,
+                      "title": string,
+                      "target_date": date,
+                      "status": string,
+                      "description": string,
+                      "sub_section": string,
+                      "trainee_attendance": [string]
+                  }
+              ]
+    """
     sessions = CourseSession.objects.select_related(
         "status", "sub_section"
     ).prefetch_related("trainee_attendance")
@@ -1207,6 +2406,30 @@ def list_course_session(request):
 
 @csrf_exempt
 def category_add(request):
+    """
+    Create a new Category.
+    Endpoint:category/add/
+    Request Method:
+        POST
+
+    Request Body (JSON):
+        {
+            "category_name": string
+        }
+    JSON:
+    {
+    "category_name": "Positive"
+    }
+    Returns:
+        200 - Category added successfully
+              {
+                  "message": "Category added successfully",
+                  "id": <category_id>
+              }
+
+        400 - Exception error
+        405 - Invalid request
+    """
     if request.method == "POST":
         try:
             data = json.loads(request.body)
@@ -1227,6 +2450,48 @@ def category_add(request):
 
 @csrf_exempt
 def feedback_add(request):
+    """
+    Create a new Client Feedback entry.
+
+    This API endpoint accepts a POST request and creates
+    a new ClientFeedback record.
+    Supports both JSON (application/json) and multipart/form-data.
+
+    Endpoint:feedback/add/
+
+    Required Fields:
+        feedback_date            : date (YYYY-MM-DD format)
+        client_name              : string
+        category                 : integer (Category ID)
+
+    Optional Fields:
+        short_note               : string
+        applies_to_full_project  : boolean (true/false)
+        milestone                : integer (Milestone ID)
+        proof                    : file (only for form-data)
+    json:
+    {
+        "feedback_date": "2026-02-24",
+        "client_name": "puspita",
+        "category": 1,
+        "short_note": "Client appreciated the new dashboard UI.",
+        "applies_to_full_project": true,
+        "milestone": 1
+    }
+    Request Method:
+        POST
+
+    Returns:
+        200 - Feedback added successfully
+              {
+                  "message": "Feedback added successfully",
+                  "id": <feedback_id>
+              }
+
+        405 - If request method is not POST
+        404 - If category or milestone ID is invalid
+        Error message - If validation fails or exception occurs
+    """
     if request.method != "POST":
         return JsonResponse({"error": "Only POST method allowed"}, status=405)
 
@@ -1287,6 +2552,38 @@ def feedback_add(request):
     
 @csrf_exempt
 def feedback_list(request):
+    """
+    Retrieve list of all Client Feedback entries.
+
+    This API endpoint returns all feedback records
+    ordered by latest first. Related Category and Milestone
+    data are fetched using select_related for optimized queries.
+    
+    Endpoint:feedback/list/
+    Request Method:
+        GET
+
+    Returns:
+        200 - Success
+              {
+                  "success": True,
+                  "data": [
+                      {
+                          "id": <feedback_id>,
+                          "feedback_date": <date>,
+                          "client_name": <client_name>,
+                          "category": <category_name>,
+                          "short_note": <short_note>,
+                          "applies_to_full_project": <boolean>,
+                          "milestone": <milestone_name>,
+                          "proof": <file_url>
+                      }
+                  ]
+              }
+
+        405 - If request method is not GET
+        Error message - If exception occurs
+    """
     if request.method != "GET":
         return JsonResponse({"error": "Only GET method allowed"}, status=405)
 
@@ -1321,6 +2618,47 @@ def feedback_list(request):
         })
 @csrf_exempt
 def feedback_edit(request, id):
+    """
+    Update an existing Client Feedback entry.
+
+    This API endpoint updates a feedback record by its ID.
+    Supports both PUT and POST methods.
+    Accepts JSON (application/json) or multipart/form-data input.
+    Endpoint:feedback/edit/<int:id>/
+    JSON:{
+        "feedback_date": "2026-02-25",
+        "client_name": "XYZ Ltd",
+        "category": 1,
+        "milestone": 1,
+        "short_note": "Updated comment",
+        "applies_to_full_project": false
+        }
+    URL Parameter:
+        id : integer (ClientFeedback ID)
+
+    Optional Fields:
+        feedback_date            : date (YYYY-MM-DD format)
+        client_name              : string
+        category                 : integer (Category ID)
+        milestone                : integer (Milestone ID or null)
+        short_note               : string
+        applies_to_full_project  : boolean (true/false)
+        proof                    : file (only for form-data)
+
+    Request Method:
+        PUT or POST
+
+    Returns:
+        200 - Feedback updated successfully
+              {
+                  "message": "Feedback updated successfully",
+                  "id": <feedback_id>
+              }
+
+        404 - If feedback, category, or milestone not found
+        405 - If invalid request method
+        Error message - If exception occurs
+    """
     if request.method not in ["PUT", "POST"]:
         return JsonResponse({"error": "Only PUT or POST method allowed"}, status=405)
 
@@ -1392,6 +2730,38 @@ def feedback_edit(request, id):
 
 @csrf_exempt
 def event_type_add(request):
+    """
+    Create a new Event Type.
+
+    This API endpoint accepts a POST request and creates
+    a new EventType record. Supports both JSON
+    (application/json) and form-data input.
+
+    Endpoint:event-type/add/
+
+    Required Fields:
+        name : string
+
+    Optional Fields:
+        description : string (if model contains this field)
+    
+    {
+    "name": "Workshop"
+    }    
+
+    Request Method:
+        POST
+
+    Returns:
+        200 - Event Type added successfully
+              {
+                  "message": "Event Type added successfully",
+                  "id": <event_type_id>
+              }
+
+        405 - If request method is not POST
+        Error message - If validation fails or exception occurs
+    """
     if request.method != "POST":
         return JsonResponse({"error": "Only POST method allowed"}, status=405)
 
@@ -1418,6 +2788,30 @@ def event_type_add(request):
 
 @csrf_exempt
 def event_type_list(request):
+    """
+    Retrieve list of all Event Types.
+
+    This API endpoint returns all EventType records
+    ordered by latest first.
+    Endpoint:event-type/list/
+    Request Method:
+        GET
+
+    Returns:
+        200 - Success
+              {
+                  "success": True,
+                  "data": [
+                      {
+                          "id": <event_type_id>,
+                          "name": <event_type_name>
+                      }
+                  ]
+              }
+
+        405 - If request method is not GET
+        Error message - If exception occurs
+    """
     if request.method != "GET":
         return JsonResponse({"error": "Only GET method allowed"}, status=405)
 
@@ -1473,6 +2867,41 @@ def event_type_update(request, id):
 
 @csrf_exempt
 def event_add(request):
+    """
+    Create a new Event.
+
+    This API endpoint accepts a POST request and creates a new event.
+    It supports both JSON (application/json) and form-data requests.
+
+    Endpoint:event/add/
+
+    Required Fields:
+        title           : string
+        event_datetime  : datetime (YYYY-MM-DD HH:MM:SS format)
+        event_type      : integer (EventType ID)
+
+    {
+        "title": "Team Workshop",
+        "event_type": 1,
+        "event_datetime": "2026-02-25T14:30:00",
+        "description": "Workshop for new software features"
+    }
+    Optional Fields:
+        description     : string
+
+    Request Method:
+        POST
+
+    Returns:
+        200 - Event added successfully
+              {
+                  "message": "Event added successfully",
+                  "id": <event_id>
+              }
+
+        405 - If request method is not POST
+        Error message - If validation fails or event_type is invalid
+    """
     if request.method != "POST":
         return JsonResponse({"error": "Only POST method allowed"}, status=405)
 
@@ -1515,6 +2944,36 @@ def event_add(request):
 
 @csrf_exempt
 def event_list(request):
+    """
+    Retrieve list of all Events.
+
+    This API endpoint returns all events ordered by latest
+    event_datetime first. EventType is fetched using select_related
+    for optimized query performance.
+
+    Endpoint:event/list/
+
+    Request Method:
+        GET
+
+    Returns:
+        200 - Success
+              {
+                  "success": True,
+                  "data": [
+                      {
+                          "id": <event_id>,
+                          "title": <title>,
+                          "event_type": <event_type_name>,
+                          "event_datetime": <datetime>,
+                          "description": <description>
+                      }
+                  ]
+              }
+
+        405 - If request method is not GET
+        Error message - If exception occurs
+    """
     if request.method != "GET":
         return JsonResponse({"error": "Only GET method allowed"}, status=405)
 
@@ -1541,6 +3000,43 @@ def event_list(request):
 
 @csrf_exempt
 def event_update(request, id):
+    """
+    Update an existing Event.
+
+    This API endpoint updates an event by its ID.
+    It supports both PUT and POST methods.
+    Accepts JSON (application/json) or form-data input.
+    
+    Endpoint: event/update/<int:id>/
+    URL Parameter:
+        id : integer (Event ID)
+
+    Optional Fields:
+        title           : string
+        event_datetime  : datetime (YYYY-MM-DD HH:MM:SS format)
+        event_type      : integer (EventType ID)
+        description     : string
+    
+        {
+            "title": "Updated Workshop Title",
+            "event_type": 1,
+            "event_datetime": "2026-02-26T10:00:00",
+            "description": "Updated description"
+        }
+    Request Method:
+        PUT or POST
+
+    Returns:
+        200 - Event updated successfully
+              {
+                  "message": "Event updated successfully",
+                  "id": <event_id>
+              }
+
+        404 - If event not found
+        405 - If invalid request method
+        Error message - If validation fails or event_type is invalid
+    """
     if request.method not in ["PUT", "POST"]:
         return JsonResponse({"error": "Only PUT or POST method allowed"}, status=405)
 
@@ -1586,6 +3082,32 @@ def event_update(request, id):
 
 @csrf_exempt
 def document_category_add(request):
+    """
+    Create a new Document Category.
+
+    This API endpoint accepts a POST request with JSON data
+    and creates a new document category in the database.
+    Endpoint: document-category/add/
+
+    Expected JSON Payload:
+        {
+            "name": "Category Name"
+        }
+
+    Request Method:
+        POST
+
+    Returns:
+        201 - Category created successfully
+              {
+                  "message": "Document Category created successfully",
+                  "id": <category_id>,
+                  "name": <category_name>
+              }
+
+        400 - Validation error / exception
+        405 - Invalid request method
+    """
     if request.method == "POST":
         try:
             data = json.loads(request.body)
@@ -1611,6 +3133,31 @@ def document_category_add(request):
     return JsonResponse({"error": "Invalid request method"}, status=405)
 
 def document_category_list(request):
+    """
+    Retrieve list of all Document Categories.
+
+    This API endpoint returns all document categories
+    ordered by latest first.
+    Endpoint:document-category/list/
+
+    Request Method:
+        GET
+
+    Returns:
+        200 - Success
+              {
+                  "message": "Document Category List",
+                  "data": [
+                      {
+                          "id": <category_id>,
+                          "name": <category_name>
+                      }
+                  ]
+              }
+
+        400 - Exception error
+        405 - Invalid request method
+    """
     if request.method == "GET":
         try:
             categories = DocumentCategory.objects.all().order_by("-id")
@@ -1634,6 +3181,36 @@ def document_category_list(request):
 
 @csrf_exempt
 def document_add(request):
+    """
+    Upload a new Document.
+
+    This API endpoint accepts a POST request with multipart/form-data
+    and creates a new Document record with an optional category and file upload.
+    
+    Endpoint:document/add/
+    Expected Form-Data:
+        title      : string (required)
+        category   : integer (optional - DocumentCategory ID)
+        file       : file (required)
+
+    Request Method:
+        POST
+
+    Returns:
+        201 - Document uploaded successfully
+              {
+                  "message": "Document uploaded successfully",
+                  "id": <document_id>,
+                  "title": <title>,
+                  "category": <category_name or null>,
+                  "file": <file_url>,
+                  "uploaded_at": <timestamp>
+              }
+
+        400 - Validation error / exception
+        404 - Category not found
+        405 - Invalid request method
+    """
     if request.method == "POST":
         try:
             title = request.POST.get("title")
@@ -1674,6 +3251,36 @@ def document_add(request):
     return JsonResponse({"error": "Invalid request method"}, status=405)
 
 def document_list(request):
+    """
+    Retrieve list of all Documents.
+
+    This API endpoint returns all documents ordered by latest first.
+    Category data is fetched using select_related for optimization.
+
+    Endpoint:document/list/
+
+    Request Method:
+        GET
+
+    Returns:
+        200 - Success
+              {
+                  "message": "Document List",
+                  "data": [
+                      {
+                          "id": <document_id>,
+                          "title": <title>,
+                          "category": <category_name or null>,
+                          "file": <file_url>,
+                          "uploaded_at": <timestamp>,
+                          "updated_at": <timestamp>
+                      }
+                  ]
+              }
+
+        400 - Exception error
+        405 - Invalid request method
+    """
     if request.method == "GET":
         try:
             documents = Document.objects.select_related("category").all().order_by("-id")
@@ -1702,6 +3309,38 @@ def document_list(request):
 
 @csrf_exempt
 def document_update(request, pk):
+    """
+    Update an existing Document.
+
+    This API endpoint accepts a POST request with multipart/form-data
+    and updates the specified document fields.
+    Endpoint: document/update/<int:pk>/
+    URL Parameter:
+        pk : integer (Document ID)
+
+    Expected Form-Data (all optional):
+        title      : string
+        category   : integer (DocumentCategory ID)
+        file       : file
+
+    Request Method:
+        POST
+
+    Returns:
+        200 - Document updated successfully
+              {
+                  "message": "Document updated successfully",
+                  "id": <document_id>,
+                  "title": <title>,
+                  "category": <category_name or null>,
+                  "file": <file_url>,
+                  "updated_at": <timestamp>
+              }
+
+        404 - Document or Category not found
+        400 - Validation error / exception
+        405 - Invalid request method
+    """
     if request.method == "POST":
         try:
             document = Document.objects.get(id=pk)
