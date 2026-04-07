@@ -22,7 +22,7 @@ urlpatterns = [
     path('designations/create/', views.designation_create, name='designation_create'),
 
     #meeting room
-    path('meeting-rooms/create/', views.meeting_room_create, name='meeting_room_create'),
+    # path('meeting-rooms/create/', views.meeting_room_create, name='meeting_room_create'),
 
     #meeting create
     path('meetings/create/', views.meeting_create, name='meeting_create'),
@@ -103,5 +103,15 @@ urlpatterns = [
     path('document/add/', views.document_add),
     path('document/list/', views.document_list),
     path('document/update/<int:pk>/', views.document_update),
+
+    path('difficulty_status/add/', views.add_difficulty_status, name='add_difficulty_status'),
+    path('projects/add/',views.add_project, name='add_project'),
+
+    path('subordinate/project-updates/create/', views.create_project_update, name='create_project_update'),
+    path('subordinate/project-updates/', views.list_project_updates, name='list_project_updates'),
+
+    path("updates/", views.get_updates),
+    path("update/<int:id>/", views.get_update),
+    path("create-update/", views.create_update),
 
 ]

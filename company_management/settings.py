@@ -31,6 +31,7 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
+     "corsheaders",
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -41,6 +42,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "corsheaders.middleware.CorsMiddleware",
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -70,7 +72,7 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'company_management.wsgi.application'
 
-
+CORS_ALLOW_ALL_ORIGINS = True
 # Database
 # https://docs.djangoproject.com/en/4.1/ref/settings/#databases
 
@@ -80,7 +82,7 @@ DATABASES = {
         'NAME': 'company_db',       # Your XAMPP database name
         'USER': 'root',             # XAMPP default user
         'PASSWORD': '',             # Usually empty for XAMPP root
-        'HOST': '127.0.0.1',       # localhost
+        'HOST': '127.0.0.1',        # localhost
         'PORT': '3306',             # MySQL default port
     }
 }

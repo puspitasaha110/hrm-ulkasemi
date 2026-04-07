@@ -304,3 +304,45 @@ class Document(models.Model):
     
     def __str__(self):
         return self.title
+
+class Project(models.Model):
+    name = models.CharField(max_length=200)
+
+    def __str__(self):
+        return self.name    
+
+class DifficultyStatus(models.Model):
+    name = models.CharField(max_length=100)
+
+    def __str__(self):
+        return self.name    
+    
+class DailyUpdate(models.Model):
+
+    status = models.ForeignKey(status, on_delete=models.SET_NULL, null=True)
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE)
+
+    skip = models.BooleanField(default=False)
+
+    update_details = models.TextField()
+
+    hours = models.FloatField()
+
+    difficultyStatus = models.ForeignKey(DifficultyStatus,on_delete=models.SET_NULL,null=True,blank=True)
+
+    created_at = models.DateField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.project.name} - {self.created_at}"    
+    
+class SubordinateProjectUpdate(models.Model):
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='updates')
+    member = models.ForeignKey(Resource, on_delete=models.SET_NULL, null=True, blank=True, related_name='project_updates')
+    task_update_details = models.TextField()
+    overall_summary = models.TextField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        member_name = self.member.name if self.member else "Unknown"
+        return f"{self.project.name} - {member_name}"    

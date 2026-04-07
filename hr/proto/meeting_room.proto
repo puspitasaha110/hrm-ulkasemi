@@ -1,0 +1,35 @@
+syntax = "proto3"; 
+
+  
+
+package meetingroom; 
+
+  
+
+// Meeting Room structure based on Django model 
+
+message MeetingRoom { 
+
+  int32 id = 1; 
+
+  string room_name = 2; 
+
+  string room_type = 3; 
+
+  string location = 4; 
+
+  string meeting_link = 5; 
+
+} 
+
+  
+
+// API Response 
+
+message MeetingRoomResponse { 
+
+  string message = 1; 
+
+  MeetingRoom room = 2; 
+
+} 

@@ -1,14 +1,24 @@
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.shortcuts import get_object_or_404
-from .models import Document,DocumentCategory,Event,EventType,ClientFeedback,Category,CourseSession,Resource,SubSection,Products,Expense,Task,status,Tracker,ExpenseCategory,phase,Milestone,Severity, TrackerType,user_roles, departments, designation,meeting_room,meeting_minutes
-import json
+from .models import Project,SubordinateProjectUpdate, DifficultyStatus, DailyUpdate,Document,DocumentCategory,Event,EventType,ClientFeedback,Category,CourseSession,Resource,SubSection,Products,Expense,Task,status,Tracker,ExpenseCategory,phase,Milestone,Severity, TrackerType,user_roles, departments, designation,meeting_room,meeting_minutes
 from django.utils import timezone
 from datetime import timedelta
 from datetime import datetime
+import base64
+import json
+# import generated.proto.meeting_room_pb2 as pb
+from django.http import HttpResponse
 # -----------------------------
 # Resource APIs
 # -----------------------------
+
+def encode_response(data):
+    json_string = json.dumps(data)
+    encoded = base64.b64encode(json_string.encode()).decode()
+    return {"data": encoded}
+
+
 def resource_list(request):
     resources = Resource.objects.select_related(
         'department', 'role', 'designation'
@@ -24,7 +34,12 @@ def resource_list(request):
             'designation': r.designation.designation if r.designation else None,
         })
 
-    return JsonResponse({'resources': data}, status=200)
+        return JsonResponse(
+                encode_response({
+                    "resouces": data,
+                }),
+                status=201
+            )
 
 
 @csrf_exempt
@@ -59,23 +74,56 @@ def resource_create(request):
                   "error": "Invalid request method"
               }
     """
-    if request.method == 'POST':
-        body = json.loads(request.body)
+    if request.method == "POST":
+        try:
+            body = json.loads(request.body)
 
-        resource = Resource.objects.create(
-            name=body.get('name'),
-            department=departments.objects.filter(id=body.get('department')).first(),
-            role=user_roles.objects.filter(id=body.get('role')).first(),
-            designation=designation.objects.filter(id=body.get('designation')).first(),
-        )
+            resource = Resource.objects.create(
+                name=body.get("name"),
+                department=departments.objects.filter(
+                    id=body.get("department")
+                ).first(),
+                role=user_roles.objects.filter(
+                    id=body.get("role")
+                ).first(),
+                designation=designation.objects.filter(
+                    id=body.get("designation")
+                ).first(),
+            )
 
-        return JsonResponse({
-            'message': 'Resource created successfully',
-            'id': resource.id
-        }, status=201)
+            return JsonResponse(
+                encode_response({
+                    "message": "Resource created successfully",
+                    "id": resource.id
+                }),
+                status=201
+            )
 
-    return JsonResponse({'error': 'Invalid request method'}, status=400)
+        except json.JSONDecodeError:
+            return JsonResponse(
+                encode_response({
+                    "status": "error",
+                    "error": "Invalid JSON"
+                }),
+                status=400
+            )
 
+        except Exception as e:
+            return JsonResponse(
+                encode_response({
+                    "status": "error",
+                    "error": str(e)
+                }),
+                status=400
+            )
+
+    return JsonResponse(
+        encode_response({
+            "status": "error",
+            "error": "Invalid request method"
+        }),
+        status=405
+    )
 
 @csrf_exempt
 def resource_update(request, pk):
@@ -131,7 +179,8 @@ def department_list(request):
     """
     depts = departments.objects.all()
     data = [{'id': d.id, 'department': d.department} for d in depts]
-    return JsonResponse({'departments': data}, status=200)
+    return JsonResponse(
+         encode_response({'departments': data}), status=200)
 
 
 @csrf_exempt
@@ -160,12 +209,44 @@ def department_create(request):
         400 - Invalid request method or missing data
     """
     
-    if request.method == 'POST':
-        body = json.loads(request.body)
-        dept = departments.objects.create(department=body.get('department'))
-        return JsonResponse({'id': dept.id, 'message': 'Department created'}, status=201)
+    if request.method == "POST":
+        try:
+            body = json.loads(request.body)
 
-    return JsonResponse({'error': 'Invalid request method'}, status=400)
+            dept_name = body.get("department")
+
+            if not dept_name:
+                return JsonResponse(
+                   ({"error": "Department name is required"}),
+                    status=400
+                )
+
+            dept = departments.objects.create(department=dept_name)
+
+            return JsonResponse(
+                encode_response({
+                    "id": dept.id,
+                    "message": "Department created successfully"
+                }),
+                status=201
+            )
+
+        except json.JSONDecodeError:
+            return JsonResponse(
+                ({"error": "Invalid JSON format"}),
+                status=400
+            )
+
+        except Exception as e:
+            return JsonResponse(
+               ({"error": str(e)}),
+                status=500
+            )
+
+    return JsonResponse(
+        ({"error": "Invalid request method"}),
+        status=405
+    )
 
 
 # -----------------------------
@@ -196,7 +277,7 @@ def role_list(request):
     """
     roles = user_roles.objects.all()
     data = [{'id': r.id, 'role': r.role} for r in roles]
-    return JsonResponse({'roles': data}, status=200)
+    return JsonResponse( encode_response({'roles': data}), status=200)
 
 
 @csrf_exempt
@@ -227,7 +308,7 @@ def role_create(request):
     if request.method == 'POST':
         body = json.loads(request.body)
         role = user_roles.objects.create(role=body.get('role'))
-        return JsonResponse({'id': role.id, 'message': 'Role created'}, status=201)
+        return JsonResponse( encode_response({'id': role.id, 'message': 'Role created'}), status=201)
 
     return JsonResponse({'error': 'Invalid request method'}, status=400)
 
@@ -257,7 +338,7 @@ def designation_list(request):
     """
     des = designation.objects.all()
     data = [{'id': d.id, 'designation': d.designation} for d in des]
-    return JsonResponse({'designations': data}, status=200)
+    return JsonResponse( encode_response({'designations': data}), status=200)
 
 @csrf_exempt
 def designation_create(request):
@@ -307,12 +388,12 @@ def designation_create(request):
                 department=dept
             )
 
-            return JsonResponse({
+            return JsonResponse( encode_response({
                 "message": "Designation created successfully",
                 "id": des.id,
                 "designation": des.designation,
                 "department": des.department.department
-            }, status=201)
+            }), status=201)
 
         except departments.DoesNotExist:
             return JsonResponse({"error": "Department not found"}, status=404)
@@ -323,72 +404,96 @@ def designation_create(request):
     return JsonResponse({"error": "Invalid request method"}, status=405)
 
 
-@csrf_exempt
-def meeting_room_create(request):
-    """
-    Create a new Meeting Room.
+# @csrf_exempt
+# def meeting_room_create(request):
+#     """
+#     Create a new Meeting Room.
 
-    This API endpoint accepts a POST request with JSON data
-    and creates a meeting room record.
+#     This API endpoint accepts a POST request with JSON data
+#     and creates a meeting room record.
 
-    Endpoint:meeting-rooms/create/
+#     Endpoint:meeting-rooms/create/
 
-    Expected JSON Payload:
-        {
-            "room_name": "Room Name",
-            "room_type": "Room Type",
-            "location": "Room Location",
-            "meeting_link": "Optional meeting link"
-        }
-    JSON:
-    {
-    "room_name": "Conference Room A",
-    "room_type": "Offline",
-    "location": "2nd Floor, Building 1",
-    "meeting_link": ""
-    }
+#     Expected JSON Payload:
+#         {
+#             "room_name": "Room Name",
+#             "room_type": "Room Type",
+#             "location": "Room Location",
+#             "meeting_link": "Optional meeting link"
+#         }
+#     JSON:
+#     {
+#     "room_name": "Conference Room A",
+#     "room_type": "Offline",
+#     "location": "2nd Floor, Building 1",
+#     "meeting_link": ""
+#     }
 
-    Request Method:
-        POST
+#     Request Method:
+#         POST
 
-    Returns:
-        201 - Meeting room created successfully
-              {
-                  "message": "Meeting room created successfully",
-                  "id": <room_id>,
-                  "room_name": <room_name>,
-                  "room_type": <room_type>,
-                  "location": <location>,
-                  "meeting_link": <meeting_link>
-              }
+#     Returns:
+#         201 - Meeting room created successfully
+#               {
+#                   "message": "Meeting room created successfully",
+#                   "id": <room_id>,
+#                   "room_name": <room_name>,
+#                   "room_type": <room_type>,
+#                   "location": <location>,
+#                   "meeting_link": <meeting_link>
+#               }
 
-        400 - Validation error or exception
-        405 - Invalid request method
-    """
-    if request.method == "POST":
-        try:
-            body = json.loads(request.body)
+#         400 - Validation error or exception
+#         405 - Invalid request method
+#     """
 
-            room = meeting_room.objects.create(
-                room_name=body.get("room_name"),
-                room_type=body.get("room_type"),
-                location=body.get("location"),
-                meeting_link=body.get("meeting_link")
-            )
+  
 
-            return JsonResponse({
-                "message": "Meeting room created successfully",
-                "id": room.id,
-                "room_name": room.room_name,
-                "room_type": room.room_type,
-                "location": room.location,
-                "meeting_link": room.meeting_link
-            }, status=201)
+#     room_obj = meeting_room.objects.create( 
 
-        except Exception as e:
-            return JsonResponse({"error": str(e)}, status=400)
+#         room_name="Board Room", 
 
-    return JsonResponse({"error": "Invalid request method"}, status=405)    
+#         room_type="offline", 
+
+#         location="Floor 2" 
+
+#     ) 
+
+  
+
+#     room = meeting_room( 
+
+#         id=room_obj.id, 
+
+#         room_name=room_obj.room_name, 
+
+#         room_type=room_obj.room_type or "", 
+
+#         location=room_obj.location or "", 
+
+#         meeting_link=room_obj.meeting_link or "" 
+
+#     ) 
+
+  
+
+#     response = pb( 
+
+#         message="Meeting room created successfully", 
+
+#         room=room 
+
+#     ) 
+
+  
+
+#     return HttpResponse( 
+
+#         response.SerializeToString(), 
+
+#         content_type="application/x-protobuf" 
+
+#     ) 
 
 
 @csrf_exempt
@@ -462,20 +567,20 @@ def meeting_create(request):
             participants = Resource.objects.filter(id__in=participants_ids)
             meeting.participants.set(participants)
 
-            return JsonResponse({
-                "message": "Meeting created successfully",
-                "id": meeting.id,
-                "meeting_name": meeting.meeting_name,
-                "meeting_room": room.room_name if room else None,
-                "participants": [p.id for p in participants]
-            }, status=201)
+            return JsonResponse( encode_response({
+            "message": "Meeting created successfully",
+            "id": meeting.id,
+            "meeting_name": meeting.meeting_name,
+            "meeting_room": room.room_name if room else None,
+            "participants": [p.id for p in participants]
+            }), status=201)
 
         except meeting_room.DoesNotExist:
-            return JsonResponse({"error": "Meeting room not found"}, status=404)
+            return encode_response({"error": "Meeting room not found"}, status=404)
+        except json.JSONDecodeError:
+            return JsonResponse( encode_response({"error": "Invalid JSON"}), status=400)
         except Exception as e:
-            return JsonResponse({"error": str(e)}, status=400)
-
-    return JsonResponse({"error": "Invalid request method"}, status=405)
+            return JsonResponse( encode_response({"error": str(e)}), status=400)
 
 
 @csrf_exempt
@@ -557,24 +662,32 @@ def meeting_edit(request, id):
                 participants = Resource.objects.filter(id__in=participants_ids)
                 meeting.participants.set(participants)
 
-            return JsonResponse({
+            return JsonResponse(
+                 encode_response({
                 "message": "Meeting updated successfully",
                 "id": meeting.id,
                 "meeting_name": meeting.meeting_name,
                 "meeting_room": meeting.meeting_room.room_name if meeting.meeting_room else None,
                 "participants": [p.id for p in meeting.participants.all()]
-            }, status=200)
-
-        except meeting_minutes.DoesNotExist:
-            return JsonResponse({"error": "Meeting not found"}, status=404)
-
+            }), status=200)
+        
         except meeting_room.DoesNotExist:
             return JsonResponse({"error": "Meeting room not found"}, status=404)
-
+        except json.JSONDecodeError:
+            return JsonResponse( encode_response({"error": "Invalid JSON"}), status=400)
         except Exception as e:
-            return JsonResponse({"error": str(e)}, status=400)
+            return JsonResponse( encode_response({"error": str(e)}), status=400)
 
-    return JsonResponse({"error": "Invalid request method"}, status=405)
+    #     except meeting_minutes.DoesNotExist:
+    #         return JsonResponse({"error": "Meeting not found"}, status=404)
+
+    #     except meeting_room.DoesNotExist:
+    #         return JsonResponse({"error": "Meeting room not found"}, status=404)
+
+    #     except Exception as e:
+    #         return JsonResponse({"error": str(e)}, status=400)
+
+    # return JsonResponse({"error": "Invalid request method"}, status=405)
 
 
 
@@ -638,17 +751,18 @@ def status_create(request):
                 status_type=status_type,
             )
 
-            return JsonResponse({
+            return JsonResponse(
+                 encode_response({
                 "message": "Status created successfully",
                 "id": new_status.id,
                 "status_name": new_status.status_name,
                 "status_type": new_status.status_type,
-            }, status=201)
+            }), status=201)
 
         except Exception as e:
-            return JsonResponse({"error": str(e)}, status=400)
+            return JsonResponse( encode_response({ "error": str(e)}), status=400)
 
-    return JsonResponse({"error": "Invalid request method"}, status=405)
+        return JsonResponse(encode_response({"error": "Invalid request method"}), status=405)
 
 def status_list(request):
     """
@@ -683,7 +797,7 @@ def status_list(request):
                     "status_name":s.status_name,
                     "status_type":s.status_type
                 })
-            return JsonResponse(data, safe=False, status=200) 
+            return JsonResponse( encode_response(data, safe=False, status=200)) 
         except Exception as e:
             return JsonResponse({"error":str(e)},status=405)    
     return JsonResponse({"error": "Invalid request method"}, status=405)           
@@ -761,13 +875,13 @@ def phase_create(request):
                 progress=body.get("progress", 0)
             )
 
-            return JsonResponse({
+            return JsonResponse( encode_response({
                 "message": "Phase created successfully",
                 "id": new_phase.id,
                 "phase_name": new_phase.phase_name,
                 "status": new_phase.status.status_name,
                 "progress": new_phase.progress
-            }, status=201)
+            }), status=201)
 
         except status.DoesNotExist:
             return JsonResponse({"error": "Status not found"}, status=404)
@@ -862,13 +976,13 @@ def phase_edit(request, id):
 
             phase_obj.save()
 
-            return JsonResponse({
+            return JsonResponse( encode_response({
                 "message": "Phase updated successfully",
                 "id": phase_obj.id,
                 "phase_name": phase_obj.phase_name,
                 "status": phase_obj.status.status_name if phase_obj.status else None,
                 "progress": phase_obj.progress
-            }, status=200)
+            }), status=200)
 
         except phase.DoesNotExist:
             return JsonResponse({"error": "Phase not found"}, status=404)
@@ -926,9 +1040,9 @@ def phase_list(request):
             "milestone_count": p.milestones.count()
         })
 
-    return JsonResponse({
+    return JsonResponse( encode_response({
         "phases": data
-    })    
+    }))    
 
 @csrf_exempt
 def milestone_create(request):
@@ -1002,13 +1116,13 @@ def milestone_create(request):
                 description=body.get("description")
             )
 
-            return JsonResponse({
+            return JsonResponse( encode_response({
                 "message": "Milestone created successfully",
                 "id": milestone.id,
                 "milestone_name": milestone.milestone_name,
                 "status": milestone.status.status_name,
                 "phase": milestone.phase.phase_name
-            }, status=201)
+            }), status=201)
 
         except status.DoesNotExist:
             return JsonResponse({"error": "Status not found"}, status=404)
@@ -1097,13 +1211,13 @@ def milestone_edit(request, id):
 
             milestone.save()
 
-            return JsonResponse({
+            return JsonResponse( encode_response({
                 "message": "Milestone updated successfully",
                 "id": milestone.id,
                 "milestone_name": milestone.milestone_name,
                 "status": milestone.status.status_name if milestone.status else None,
                 "phase": milestone.phase.phase_name if milestone.phase else None
-            }, status=200)
+            }), status=200)
 
         except Milestone.DoesNotExist:
             return JsonResponse({"error": "Milestone not found"}, status=404)
@@ -1165,7 +1279,7 @@ def milestone_list(request):
             "description": m.description
         })
 
-    return JsonResponse({"milestones": data})    
+    return JsonResponse( encode_response({"milestones": data}))    
 
 @csrf_exempt
 def add_tracker_type(request):
@@ -1212,11 +1326,11 @@ def add_tracker_type(request):
 
             tracker_type = TrackerType.objects.create(name=name)
 
-            return JsonResponse({
+            return JsonResponse( encode_response({
                 "id": tracker_type.id,
                 "name": tracker_type.name,
                 "message": "TrackerType created successfully"
-            }, status=201)
+            }), status=201)
 
         except json.JSONDecodeError:
             return JsonResponse({"error": "Invalid JSON"}, status=400)
@@ -1268,12 +1382,12 @@ def add_severity(request):
 
             severity = Severity.objects.create(name=name, level=level)
 
-            return JsonResponse({
+            return JsonResponse( encode_response({
                 "id": severity.id,
                 "name": severity.name,
                 "level": severity.level,
                 "message": "Severity created successfully"
-            }, status=201)
+            }), status=201)
 
         except json.JSONDecodeError:
             return JsonResponse({"error": "Invalid JSON"}, status=400)
@@ -1307,7 +1421,7 @@ def list_severities(request):
         severities = Severity.objects.all().values("id", "name", "level")
         # Convert QuerySet to a list
         severity_list = list(severities)
-        return JsonResponse({"severities": severity_list}, status=200)
+        return JsonResponse( encode_response({"severities": severity_list}), status=200)
     
     return JsonResponse({"error": "Only GET method allowed"}, status=405)
 
@@ -1388,10 +1502,10 @@ def add_tracker(request):
                 owner=Resource.objects.filter(id=owner_id).first()
             )
 
-            return JsonResponse({
+            return JsonResponse( encode_response({
                 "id": tracker.id,
                 "message": "Tracker created successfully"
-            }, status=201)
+            }), status=201)
 
         except json.JSONDecodeError:
             return JsonResponse({"error": "Invalid JSON"}, status=400)
@@ -1491,11 +1605,11 @@ def edit_tracker(request, id):
 
             tracker.save()
 
-            return JsonResponse({
+            return JsonResponse( encode_response({
                 "message": "Tracker updated successfully",
                 "id": tracker.id,
                 "title": tracker.title
-            }, status=200)
+            }), status=200)
 
         except Tracker.DoesNotExist:
             return JsonResponse({"error": "Tracker not found"}, status=404)
@@ -1564,7 +1678,7 @@ def tracker_list(request):
                 "created_at": t.created_at
             })
 
-        return JsonResponse(data, safe=False)
+        return JsonResponse( encode_response(data, safe=False))
 
     return JsonResponse({"error": "Only GET method allowed"}, status=405)
 
@@ -1659,10 +1773,10 @@ def add_task(request):
 
                 created_tasks.append(task.id)
 
-            return JsonResponse({
+            return JsonResponse( encode_response({
                 "message": "Tasks created successfully",
                 "task_ids": created_tasks
-            }, status=201)
+            }), status=201)
 
         except Exception as e:
             return JsonResponse({"error": str(e)}, status=400)
@@ -1778,10 +1892,10 @@ def edit_task(request):
 
                 updated_tasks.append(task.id)
 
-            return JsonResponse({
+            return JsonResponse( encode_response({
                 "message": "Tasks updated successfully",
                 "task_ids": updated_tasks
-            }, status=200)
+            }), status=200)
 
         except Exception as e:
             return JsonResponse({"error": str(e)}, status=400)
@@ -1859,10 +1973,10 @@ def last_7_days_tasks(request):
                     "assigned_to": list(task.assigned_to.values("id", "name"))
                 })
 
-            return JsonResponse({
+            return JsonResponse( encode_response({
                 "count": tasks.count(),
                 "data": task_list
-            })
+            }))
 
         except Exception as e:
             return JsonResponse({"error": str(e)}, status=400)
@@ -1900,7 +2014,7 @@ def task_list(request):
                     "created_at": t.created_at
                 })
 
-            return JsonResponse(data, safe=False, status=200)
+            return JsonResponse( encode_response(data, safe=False, status=200))
 
         except Exception as e:
             return JsonResponse({"error": str(e)}, status=400)
@@ -1944,13 +2058,13 @@ def create_expense_category(request):
         category, created = ExpenseCategory.objects.get_or_create(name=name)
 
         if created:
-            return JsonResponse({"message": "Category created", "id": category.id})
+            return JsonResponse( encode_response({"message": "Category created", "id": category.id}))
         else:
             return JsonResponse({"message": "Category already exists"}, status=400)
         
 def list_expense_category(request):
     categories = ExpenseCategory.objects.all().values("id", "name")
-    return JsonResponse(list(categories), safe=False)
+    return JsonResponse( encode_response(list(categories), safe=False))
 
 @csrf_exempt
 def create_expense(request):
@@ -2009,7 +2123,7 @@ def create_expense(request):
             reason=reason
         )
 
-        return JsonResponse({"message": "Expense created", "id": expense.id})
+        return JsonResponse( encode_response({"message": "Expense created", "id": expense.id}))
     
 def list_expense(request):
     """
@@ -2051,7 +2165,7 @@ def list_expense(request):
             "created_at": e.created_at
         })
 
-    return JsonResponse(data, safe=False)
+    return JsonResponse( encode_response(data, safe=False))
         
 @csrf_exempt
 def create_product(request):
@@ -2108,7 +2222,7 @@ def create_product(request):
             category=category
         )
 
-        return JsonResponse({"message": "Product created", "id": product.id})
+        return JsonResponse( encode_response({"message": "Product created", "id": product.id}))
     
 def list_product(request):
     """
@@ -2146,7 +2260,7 @@ def list_product(request):
             "category": e.category.name if e.category else None,
         })
 
-    return JsonResponse(data, safe=False)  
+    return JsonResponse( encode_response(data, safe=False))  
   
 
 @csrf_exempt
@@ -2183,13 +2297,13 @@ def create_sub_section(request):
         category, created = SubSection.objects.get_or_create(subtopic_name=name)
 
         if created:
-            return JsonResponse({"message": "Subtopic created", "id": category.id})
+            return JsonResponse( encode_response({"message": "Subtopic created", "id": category.id}))
         else:
             return JsonResponse({"message": "Subtopic already exists"}, status=400)
         
 def list_sub_topic(request):
     subSectionList = SubSection.objects.all().values("id", "subtopic_name")
-    return JsonResponse(list(subSectionList), safe=False) 
+    return JsonResponse(encode_response(list(subSectionList), safe=False)) 
 
 @csrf_exempt
 def create_course_session(request):
@@ -2264,7 +2378,7 @@ def create_course_session(request):
             trainees = Resource.objects.filter(id__in=trainee_ids)
             session.trainee_attendance.set(trainees)
 
-        return JsonResponse({"message": "Course session created", "id": session.id})       
+        return JsonResponse( encode_response({"message": "Course session created", "id": session.id}))       
 
 
 @csrf_exempt
@@ -2402,7 +2516,7 @@ def list_course_session(request):
             "trainee_attendance": [t.name for t in s.trainee_attendance.all()]
         })
 
-    return JsonResponse(data, safe=False)
+    return JsonResponse( encode_response(data, safe=False))
 
 @csrf_exempt
 def category_add(request):
@@ -2438,10 +2552,10 @@ def category_add(request):
                 category_name=data.get("category_name"),
             )
 
-            return JsonResponse({
+            return JsonResponse( encode_response({
                 "message": "Category added successfully",
                 "id": category.id
-            })
+            }))
 
         except Exception as e:
             return JsonResponse({"error": str(e)})
@@ -2542,10 +2656,10 @@ def feedback_add(request):
             proof=files.get("proof") if files else None
         )
 
-        return JsonResponse({
+        return JsonResponse( encode_response({
             "message": "Feedback added successfully",
             "id": feedback.id
-        })
+        }))
 
     except Exception as e:
         return JsonResponse({"error": str(e)})
@@ -2606,10 +2720,10 @@ def feedback_list(request):
                 "proof": f.proof.url if f.proof else None,
             })
 
-        return JsonResponse({
+        return JsonResponse( encode_response({
             "success": True,
             "data": data
-        })
+        }))
 
     except Exception as e:
         return JsonResponse({
@@ -2720,10 +2834,10 @@ def feedback_edit(request, id):
 
         feedback.save()
 
-        return JsonResponse({
+        return JsonResponse( encode_response({
             "message": "Feedback updated successfully",
             "id": feedback.id
-        })
+        }))
 
     except Exception as e:
         return JsonResponse({"error": str(e)})    
@@ -2778,10 +2892,10 @@ def event_type_add(request):
             name=data.get("name"),
         )
 
-        return JsonResponse({
+        return JsonResponse( encode_response({
             "message": "Event Type added successfully",
             "id": event_type.id
-        })
+        }))
 
     except Exception as e:
         return JsonResponse({"error": str(e)})
@@ -2826,10 +2940,10 @@ def event_type_list(request):
                 "name": e.name
             })
 
-        return JsonResponse({
+        return JsonResponse( encode_response({
             "success": True,
             "data": data
-        })
+        }))
 
     except Exception as e:
         return JsonResponse({"error": str(e)})        
@@ -2990,10 +3104,10 @@ def event_list(request):
                 "description": e.description
             })
 
-        return JsonResponse({
+        return JsonResponse(encode_response({
             "success": True,
             "data": data
-        })
+        }))
 
     except Exception as e:
         return JsonResponse({"error": str(e)})
@@ -3115,23 +3229,36 @@ def document_category_add(request):
             name = data.get("name")
 
             if not name:
-                return JsonResponse({"error": "Category name is required"}, status=400)
+                return JsonResponse(
+                    encode_response({"error": "Category name is required"}),
+                    status=400
+                )
 
             category = DocumentCategory.objects.create(
                 name=name
             )
 
-            return JsonResponse({
+            response_data = {
                 "message": "Document Category created successfully",
                 "id": category.id,
                 "name": category.name
-            }, status=201)
+            }
+
+            return JsonResponse(
+                encode_response(response_data),
+                status=201
+            )
 
         except Exception as e:
-            return JsonResponse({"error": str(e)}, status=400)
+            return JsonResponse(
+                encode_response({"error": str(e)}),
+                status=400
+            )
 
-    return JsonResponse({"error": "Invalid request method"}, status=405)
-
+    return JsonResponse(
+        encode_response({"error": "Invalid request method"}),
+        status=405
+    )
 def document_category_list(request):
     """
     Retrieve list of all Document Categories.
@@ -3169,10 +3296,10 @@ def document_category_list(request):
                     "name": category.name
                 })
 
-            return JsonResponse({
+            return JsonResponse(encode_response({
                 "message": "Document Category List",
                 "data": data
-            }, safe=False)
+            }), safe=False)
 
         except Exception as e:
             return JsonResponse({"error": str(e)}, status=400)
@@ -3236,14 +3363,14 @@ def document_add(request):
                 file=file
             )
 
-            return JsonResponse({
+            return JsonResponse(encode_response({
                 "message": "Document uploaded successfully",
                 "id": document.id,
                 "title": document.title,
                 "category": document.category.name if document.category else None,
                 "file": document.file.url,
                 "uploaded_at": document.uploaded_at
-            }, status=201)
+            }), status=201)
 
         except Exception as e:
             return JsonResponse({"error": str(e)}, status=400)
@@ -3296,10 +3423,10 @@ def document_list(request):
                     "updated_at": doc.updated_at,
                 })
 
-            return JsonResponse({
+            return JsonResponse(encode_response({
                 "message": "Document List",
                 "data": data
-            }, safe=False)
+            }), safe=False)
 
         except Exception as e:
             return JsonResponse({"error": str(e)}, status=400)
@@ -3367,14 +3494,14 @@ def document_update(request, pk):
 
             document.save()
 
-            return JsonResponse({
+            return JsonResponse(encode_response({
                 "message": "Document updated successfully",
                 "id": document.id,
                 "title": document.title,
                 "category": document.category.name if document.category else None,
                 "file": document.file.url if document.file else None,
                 "updated_at": document.updated_at
-            })
+            }))
 
         except Document.DoesNotExist:
             return JsonResponse({"error": "Document not found"}, status=404)
@@ -3383,3 +3510,195 @@ def document_update(request, pk):
             return JsonResponse({"error": str(e)}, status=400)
 
     return JsonResponse({"error": "Invalid request method"}, status=405)
+
+@csrf_exempt
+def add_project(request):
+    if request.method == "POST":
+        try:
+            data = json.loads(request.body)  # Parse JSON body
+            project_name = data.get("name")
+
+            if not project_name:
+                return JsonResponse({"error": "Project name is required."}, status=400)
+
+            # Create and save project
+            project = Project.objects.create(name=project_name)
+            return JsonResponse({
+                "message": "Project added successfully",
+                "project": {
+                    "id": project.id,
+                    "name": project.name
+                }
+            }, status=201)
+
+        except json.JSONDecodeError:
+            return JsonResponse({"error": "Invalid JSON."}, status=400)
+
+    return JsonResponse({"error": "Only POST method allowed."}, status=405)
+
+@csrf_exempt
+def add_difficulty_status(request):
+    if request.method == "POST":
+        try:
+            data = json.loads(request.body)  # Parse JSON
+            name = data.get("name")
+
+            if not name:
+                return JsonResponse({"error": "Name field is required."}, status=400)
+
+            # Create and save DifficultyStatus
+            difficulty_status = DifficultyStatus.objects.create(name=name)
+
+            return JsonResponse({
+                "message": "DifficultyStatus added successfully",
+                "difficulty_status": {
+                    "id": difficulty_status.id,
+                    "name": difficulty_status.name
+                }
+            }, status=201)
+
+        except json.JSONDecodeError:
+            return JsonResponse({"error": "Invalid JSON."}, status=400)
+
+    return JsonResponse({"error": "Only POST method allowed."}, status=405)
+
+#There is no update form in the UI
+
+@csrf_exempt
+def create_update(request):
+
+    if request.method == "POST":
+        try:
+            data = json.loads(request.body)
+
+            project = Project.objects.get(id=data["project_id"])
+            difficulty = DifficultyStatus.objects.get(id=data["difficulty_id"])
+            status_obj = status.objects.get(id=data["status_id"])
+
+            update = DailyUpdate.objects.create(
+                project=project,
+                status=status_obj,
+                difficultyStatus=difficulty,
+                skip=data.get("skip", False),
+                update_details=data["update_details"],
+                hours=data["hours"]
+            )
+
+            return JsonResponse({
+                "message": "Update created successfully",
+                "id": update.id
+            }, status=201)
+
+        except Exception as e:
+            return JsonResponse({"error": str(e)}, status=400)
+
+
+# ===============================
+# GET ALL UPDATES
+# ===============================
+def get_updates(request):
+    updates = DailyUpdate.objects.select_related("project", "status", "difficultyStatus").all().order_by("-created_at")
+
+    data = []
+
+    for u in updates:
+        data.append({
+            "id": u.id,
+            "project": u.project.name if u.project else None,
+            "status": u.status.status_name if u.status else None,
+            "skip": u.skip,
+            "update_details": u.update_details,
+            "hours": u.hours,
+            "difficulty": u.difficultyStatus.name if u.difficultyStatus else None,
+            "date": u.created_at.strftime("%Y-%m-%d %H:%M:%S")
+        })
+
+    return JsonResponse(data, safe=False)
+
+
+# ===============================
+# GET SINGLE UPDATE
+# ===============================
+def get_update(request, id):
+
+    try:
+
+        u = DailyUpdate.objects.get(id=id)
+
+        data = {
+            "id": u.id,
+            "project": u.project.name,
+            "status": u.status,
+            "skip": u.skip,
+            "update_details": u.update_details,
+            "hours": u.hours,
+            "difficulty": u.difficulty.name if u.difficulty else None,
+            "date": u.created_at
+        }
+
+        return JsonResponse(data)
+
+    except DailyUpdate.DoesNotExist:
+
+        return JsonResponse({"error": "Update not found"})
+
+
+# ===============================
+# UPDATE
+# ===============================
+
+
+@csrf_exempt  # For API testing with tools like Postman
+def create_project_update(request):
+    if request.method == "POST":
+        try:
+            data = json.loads(request.body)
+
+            project_id = data.get("project_id")
+            member_id = data.get("member_id")
+            task_update_details = data.get("task_update_details")
+            overall_summary = data.get("overall_summary", "")
+
+            project = get_object_or_404(Project, id=project_id)
+            member = Resource.objects.filter(id=member_id).first()  # Optional
+
+            project_update = SubordinateProjectUpdate.objects.create(
+                project=project,
+                member=member,
+                task_update_details=task_update_details,
+                overall_summary=overall_summary
+            )
+
+            return JsonResponse({
+                "status": "success",
+                "id": project_update.id,
+                "project": project_update.project.name,
+                "member": project_update.member.name if project_update.member else None,
+                "task_update_details": project_update.task_update_details,
+                "overall_summary": project_update.overall_summary,
+            })
+
+        except Exception as e:
+            return JsonResponse({"status": "error", "message": str(e)}, status=400)
+
+    return JsonResponse({"status": "error", "message": "Only POST allowed"}, status=405)
+
+
+# -----------------------------
+# List Project Updates
+# -----------------------------
+def list_project_updates(request):
+    updates = SubordinateProjectUpdate.objects.select_related("project", "member").all().order_by("-created_at")
+    data = []
+
+    for update in updates:
+        data.append({
+            "id": update.id,
+            "project": update.project.name,
+            "member": update.member.name if update.member else None,
+            "task_update_details": update.task_update_details,
+            "overall_summary": update.overall_summary,
+            "created_at": update.created_at.strftime("%Y-%m-%d %H:%M:%S")
+        })
+
+    return JsonResponse(data, safe=False)
