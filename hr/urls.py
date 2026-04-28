@@ -32,8 +32,9 @@ urlpatterns = [
     path('status/create/', views.status_create, name='status_create'),
     path('status/list/', views.status_list, name='status_list'),
     #phase create
-    path('phases/create/', views.phase_create, name='phase_create'),
-    path('phase/edit/<int:id>/', views.phase_edit, name='phase_edit'),
+    path('create_phases/', views.phase_create, name='phase_create'),
+    path('get_phases/', views.phase_list, name='phase_list'),
+    path('phases/edit/<int:id>/', views.phase_edit, name='phase_edit'),
 
     #milestone 
     path('milestone/create/', views.milestone_create, name='milestone_create'),
@@ -108,7 +109,7 @@ urlpatterns = [
     path('projects/add/',views.add_project, name='add_project'),
 
     path('subordinate/project-updates/create/', views.create_project_update, name='create_project_update'),
-    path('subordinate/project-updates/', views.list_project_updates, name='list_project_updates'),
+    path('subordinate/project-updates/list', views.list_project_updates, name='list_project_updates'),
 
     path("updates/", views.get_updates),
     path("update/<int:id>/", views.get_update),
